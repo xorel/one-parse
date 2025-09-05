@@ -36,6 +36,10 @@ PARSE_AND_RENDER_TESTS = [
         A="1\\"2\\"3"
         S='1"2"3'
     INPUT
+    <<~INPUT,
+        A=
+        S=
+    INPUT
     '  A=S',
     '  A=S  '
 ]
