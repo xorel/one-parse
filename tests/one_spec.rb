@@ -627,3 +627,39 @@ RSpec.describe OneParser do
         end
     end
 end
+
+RENAME_TESTS = [{
+    input: <<~INPUT,
+        A = 1
+        S = 2
+        D = 3
+    INPUT
+    path: 'S',
+    value: 'F',
+    rename: <<~OUTPUT,
+        A = 1
+        F = 2
+        D = 3
+    OUTPUT
+},{
+    input: <<~INPUT,
+        A = 1
+        S = [D = 2]
+    INPUT
+    path: 'S/D',
+    value: 'E',
+    rename: <<~OUTPUT,
+        A = 1
+        S = [E = 2]
+    OUTPUT
+}]
+
+RSpec.describe OneParser do
+    it 'should rename values' do
+        RENAME_TESTS.each do |d|
+            (op = OneParser.new d[:input]).parse
+            op.rename d[:path], d[:value]
+            expect(op.render).to eq d[:rename]
+        end
+    end
+end

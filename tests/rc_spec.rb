@@ -283,3 +283,28 @@ RSpec.describe RcParser do
         end
     end
 end
+
+RENAME_TESTS = [{
+    input: <<~INPUT,
+        A=1
+        S=2
+        D=3
+    INPUT
+    path: 'S',
+    value: 'F',
+    rename: <<~OUTPUT,
+        A=1
+        F=2
+        D=3
+    OUTPUT
+}]
+
+RSpec.describe RcParser do
+    it 'should rename values' do
+        RENAME_TESTS.each do |d|
+            (op = RcParser.new d[:input]).parse
+            op.rename d[:path], d[:value]
+            expect(op.render).to eq d[:rename]
+        end
+    end
+end

@@ -211,6 +211,22 @@ class OneParser < ParserBase
         end
     end
 
+    def rename(path, value)
+        atrb, atrb_i, item, item_i = ypath path, wildcards: true
+        (recurse = proc { |node| # NOTE: never use default values here!
+            case
+            when node.is_a?(Pair)
+                node[1] = value.to_s
+            when node.is_a?(Vector)
+                node[1] = value.to_s
+            when node.is_a?(Sequence)
+                node.each { |v| recurse.call v }
+            when node.is_a?(Lookup)
+                node.each { |_, v| recurse.call v }
+            end
+        }).call (filtered patterns: [atrb, item], indices: [atrb_i, item_i])
+    end
+
     private
 
     def ypath(path, wildcards: true)
