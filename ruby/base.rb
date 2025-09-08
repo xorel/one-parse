@@ -73,7 +73,16 @@ class ParserBase < ParserEngine
                 node.each { |_, v| recurse.call v, acc }
             end
         }).call (filtered patterns: [atrb, item], indices: [atrb_i, item_i]), (found = [])
+
         found.empty? ? nil : found  # mimic Augeas, return nil instead of []
+    end
+
+    def exists(path)
+        begin
+            !match(path).empty?
+        rescue InvalidPath
+            false
+        end
     end
 
     def set(path, value)
