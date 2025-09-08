@@ -140,10 +140,34 @@ class RcParser < ParserBase
                 0
             end
         }).call filtered_node
-            end
-        }).call (filtered patterns: [atrb, item], indices: [atrb_i, item_i])
     end
 
+    def exported_key?(path)
+        begin
+            atrb, atrb_i = ypath path, wildcards: false
+            pairs = searchable[atrb]
+            return false if pairs.nil? || pairs.empty?
+
+            if atrb_i.nil?
+                pairs.any? { |e| e[0].include? 'export' }
+            else
+                index = atrb_i - 1
+                return false if index < 0 || index >= pairs.length
+                pairs[index][0].include? 'export'
+            end
+        rescue InvalidPath
+            false
+        end
+    end
+
+    def export_key(key, new)
+        atrb, = ypath key, wildcards: false
+        pairs = searchable[atrb]
+        return if pairs.nil? || pairs.empty?
+
+        prefix = new ? 'export ' : ''
+        pairs.each { |pair| pair[0] = prefix }
+    end
 
     private
 
