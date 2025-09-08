@@ -52,6 +52,7 @@ class ParserBase < ParserEngine
             when node.is_a?(Lookup)
                 unless prefix.empty?
                     index = (i = node.getm(:@_index_)).nil? ? '' : "[#{i}]"
+                    # acc << (prefix + index)    # add this Augeas match quirks
                     prefix += (index + %[\/])
                 end
                 node.each { |k, v| recurse.call v, prefix + k, acc }
