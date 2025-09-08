@@ -124,14 +124,22 @@ class RcParser < ParserBase
 
     def rename(path, value)
         atrb, atrb_i, item, item_i = ypath path, wildcards: true
+        filtered_node = filtered patterns: [atrb, item], indices: [atrb_i, item_i]
+        return 0 if filtered_node.nil?
+
         (recurse = proc { |node| # NOTE: never use default values here!
             case
             when node.is_a?(Pair)
                 node[1] = value.to_s
+                1
             when node.is_a?(Sequence)
-                node.each { |v| recurse.call v }
+                node.sum { |v| recurse.call v }
             when node.is_a?(Lookup)
-                node.each { |_, v| recurse.call v }
+                node.sum { |_, v| recurse.call v }
+            else
+                0
+            end
+        }).call filtered_node
             end
         }).call (filtered patterns: [atrb, item], indices: [atrb_i, item_i])
     end
