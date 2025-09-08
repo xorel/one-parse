@@ -79,7 +79,7 @@ class RcParser < ParserBase
         end
     end
 
-    def put(path, value)
+    def set(path, value)
         atrb, atrb_i = ypath path, wildcards: false
         s = searchable
         case

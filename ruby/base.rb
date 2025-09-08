@@ -76,7 +76,7 @@ class ParserBase < ParserEngine
         found.empty? ? nil : found  # mimic Augeas, return nil instead of []
     end
 
-    def put(path, value)
+    def set(path, value)
         raise NotImplementedError
     end
 
