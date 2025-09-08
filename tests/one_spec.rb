@@ -526,7 +526,7 @@ RSpec.describe OneParser do
     it 'should put values' do
         PUT_TESTS.each do |d|
             (op = OneParser.new d[:input]).parse
-            op.put d[:path], d[:value]
+            op.set d[:path], d[:value]
             expect(op.render).to eq d[:put]
         end
     end
@@ -636,6 +636,7 @@ RENAME_TESTS = [{
     INPUT
     path: 'S',
     value: 'F',
+    expected_count: 1,
     rename: <<~OUTPUT,
         A = 1
         F = 2
@@ -648,9 +649,26 @@ RENAME_TESTS = [{
     INPUT
     path: 'S/D',
     value: 'E',
+    expected_count: 1,
     rename: <<~OUTPUT,
         A = 1
         S = [E = 2]
+    OUTPUT
+},{
+    input: <<~INPUT,
+        A = 1
+        S = 2
+        S = 3
+        D = 4
+    INPUT
+    path: 'S',
+    value: 'F',
+    expected_count: 2,
+    rename: <<~OUTPUT,
+        A = 1
+        F = 2
+        F = 3
+        D = 4
     OUTPUT
 }]
 
@@ -658,8 +676,59 @@ RSpec.describe OneParser do
     it 'should rename values' do
         RENAME_TESTS.each do |d|
             (op = OneParser.new d[:input]).parse
-            op.rename d[:path], d[:value]
+            count = op.rename d[:path], d[:value]
+            expect(count).to eq d[:expected_count]
             expect(op.render).to eq d[:rename]
+        end
+    end
+end
+
+EXISTS_TESTS = [{
+    input: <<~INPUT,
+        A = 1
+        S = 2
+        D = 3
+    INPUT
+    path: 'S',
+    exists: true
+},{
+    input: <<~INPUT,
+        A = 1
+        S = 2
+        D = 3
+    INPUT
+    path: 'X',
+    exists: false
+},{
+    input: <<~INPUT,
+        A = 1
+        S = 2
+        S = 3
+    INPUT
+    path: 'S[1]',
+    exists: true
+},{
+    input: <<~INPUT,
+        A = 1
+        S = 2
+        S = 3
+    INPUT
+    path: 'S[3]',
+    exists: false
+},{
+    input: <<~INPUT,
+        A = 1
+        S = [D = 2]
+    INPUT
+    path: 'S/D',
+    exists: true
+}]
+
+RSpec.describe OneParser do
+    it 'should check existence' do
+        EXISTS_TESTS.each do |d|
+            (op = OneParser.new d[:input]).parse
+            expect(op.exists d[:path]).to eq d[:exists]
         end
     end
 end

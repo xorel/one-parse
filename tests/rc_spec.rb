@@ -213,7 +213,7 @@ RSpec.describe RcParser do
     it 'should put values' do
         PUT_TESTS.each do |d|
             (rc = RcParser.new d[:input]).parse
-            rc.put d[:path], d[:value]
+            rc.set d[:path], d[:value]
             expect(rc.render).to eq d[:put]
         end
     end
@@ -292,10 +292,27 @@ RENAME_TESTS = [{
     INPUT
     path: 'S',
     value: 'F',
+    expected_count: 1,
     rename: <<~OUTPUT,
         A=1
         F=2
         D=3
+    OUTPUT
+},{
+    input: <<~INPUT,
+        A=1
+        S=2
+        S=3
+        D=4
+    INPUT
+    path: 'S',
+    value: 'F',
+    expected_count: 2,
+    rename: <<~OUTPUT,
+        A=1
+        F=2
+        F=3
+        D=4
     OUTPUT
 }]
 
@@ -303,8 +320,146 @@ RSpec.describe RcParser do
     it 'should rename values' do
         RENAME_TESTS.each do |d|
             (op = RcParser.new d[:input]).parse
-            op.rename d[:path], d[:value]
+            count = op.rename d[:path], d[:value]
+            expect(count).to eq d[:expected_count]
             expect(op.render).to eq d[:rename]
+        end
+    end
+end
+
+EXISTS_TESTS = [{
+    input: <<~INPUT,
+        A=1
+        S=2
+        D=3
+    INPUT
+    path: 'S',
+    exists: true
+},{
+    input: <<~INPUT,
+        A=1
+        S=2
+        D=3
+    INPUT
+    path: 'X',
+    exists: false
+},{
+    input: <<~INPUT,
+        A=1
+        S=2
+        S=3
+    INPUT
+    path: 'S[1]',
+    exists: true
+},{
+    input: <<~INPUT,
+        A=1
+        S=2
+        S=3
+    INPUT
+    path: 'S[3]',
+    exists: false
+}]
+
+RSpec.describe RcParser do
+    it 'should check existence' do
+        EXISTS_TESTS.each do |d|
+            (op = RcParser.new d[:input]).parse
+            expect(op.exists d[:path]).to eq d[:exists]
+        end
+    end
+end
+
+EXPORTED_KEY_TESTS = [{
+    input: <<~INPUT,
+        export A=1
+        S=2
+        D=3
+    INPUT
+    path: 'A',
+    exported: true
+},{
+    input: <<~INPUT,
+        A=1
+        export S=2
+        D=3
+    INPUT
+    path: 'S',
+    exported: true
+},{
+    input: <<~INPUT,
+        A=1
+        S=2
+        D=3
+    INPUT
+    path: 'S',
+    exported: false
+},{
+    input: <<~INPUT,
+        export A=1
+        A=2
+    INPUT
+    path: 'A',
+    exported: true
+},{
+    input: <<~INPUT,
+        A=1
+        export A=2
+    INPUT
+    path: 'A[2]',
+    exported: true
+}]
+
+RSpec.describe RcParser do
+    it 'should check if key is exported' do
+        EXPORTED_KEY_TESTS.each do |d|
+            (op = RcParser.new d[:input]).parse
+            expect(op.exported_key? d[:path]).to eq d[:exported]
+        end
+    end
+end
+
+EXPORT_KEY_TESTS = [{
+    input: <<~INPUT,
+        A=1
+        S=2
+    INPUT
+    key: 'S',
+    new: true,
+    export: <<~OUTPUT,
+        A=1
+        export S=2
+    OUTPUT
+},{
+    input: <<~INPUT,
+        export A=1
+        S=2
+    INPUT
+    key: 'A',
+    new: false,
+    export: <<~OUTPUT,
+        A=1
+        S=2
+    OUTPUT
+},{
+    input: <<~INPUT,
+        export A=1
+        A=2
+    INPUT
+    key: 'A',
+    new: true,
+    export: <<~OUTPUT,
+        export A=1
+        export A=2
+    OUTPUT
+}]
+
+RSpec.describe RcParser do
+    it 'should export/unexport keys' do
+        EXPORT_KEY_TESTS.each do |d|
+            (op = RcParser.new d[:input]).parse
+            op.export_key d[:key], d[:new]
+            expect(op.render).to eq d[:export]
         end
     end
 end
