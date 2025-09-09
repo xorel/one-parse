@@ -89,6 +89,24 @@ class OneParser < ParserBase
         super(input, PARSER_PROC)
     end
 
+
+    def to_h(node = @parsed)
+        ret = {}
+        node.each do |n|
+            case
+            when n.is_a?(Pair)
+                aug_add(ret, n[1], n[3])
+            when n.is_a?(Vector)
+                aug_add(ret, n[1], to_h(n[3]))
+            when n.is_a?(String)
+               # pass
+            else
+                raise InvalidTree
+            end
+        end
+        ret
+    end
+
     def render(node = @parsed)
         node.each_with_object(+'') do |vv, acc|
             case
@@ -234,6 +252,27 @@ class OneParser < ParserBase
         }).call filtered_node
     end
 
+    def match(path, value = nil)
+        p1, p2 = path.split('/')
+        ret = []
+        h = to_h
+
+        h.keys.each do |k1|
+            if File.fnmatch?(p1, k1)
+                if p2 && h[k1].is_a?(Hash)
+                    h[k1].keys.each do |k2, v|
+                        if File.fnmatch?(p2, k2)
+                            ret << k1 + '/' + k2
+                        end
+                    end
+                else
+                    ret << k1 unless p2
+                end
+            end
+        end
+        ret
+    end
+
     private
 
     def ypath(path, wildcards: true)
@@ -321,6 +360,35 @@ class OneParser < ParserBase
                 acc[:next_suffix] = s.dup
             end
             acc
+        end
+    end
+
+    # get aug-like index of key in hash
+    def get_idx(h, key)
+        found = 0
+        h.keys.select do |e|
+            if (m = e.match(/^#{key}\[(\d+)\]/))
+                idx = m[-1].to_i
+                found = idx if found < idx
+            end
+        end
+        return found == 0 ? nil : found
+    end
+
+    # add to aug-like hash, handles augeas indexis for duplicaes
+    # h[k] = val
+    # h["#{key}[+1]"] = val for duplicated key
+    def aug_add(h, key, val)
+        if h[key]
+            h["#{key}[1]"] = h[key]
+            h.delete(key)
+            h["#{key}[2]"] = val
+        else
+            if (idx = get_idx(h, key)).nil?
+                h[key] = val
+            else
+                h["#{key}[#{idx + 1}]"] = val
+            end
         end
     end
 end
