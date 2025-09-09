@@ -74,7 +74,10 @@ class ParserBase < ParserEngine
             end
         }).call (filtered patterns: [atrb, item], indices: [atrb_i, item_i]), (found = [])
 
-        found.empty? ? nil : found  # mimic Augeas, return nil instead of []
+        # mimic Augeas
+        return nil if found.empty?
+        return found[0] if found.length == 1
+        found
     end
 
     def exists(path)
